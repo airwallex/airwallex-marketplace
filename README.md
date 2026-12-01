@@ -15,6 +15,7 @@ The Airwallex AgentOS plugin and standalone developer integration skills.
 | contract-to-billing | Billing | Extract from POs/contracts/quotes → create invoices and/or subscriptions |
 | beneficiary-creation | Payouts | Extract bank details from supplier docs → validate per-country → create beneficiaries |
 | card-provisioning | Issuing | Create cardholders, issue virtual/physical cards with spend limits, manage spending |
+| agentic-card-purchase | Issuing | Complete a card-funded purchase: reuse or create an agent card, pay at a merchant's checkout, confirm the transaction |
 | manage-cashflow | Treasury | Aggregate multi-currency balances, receivables, obligations, FX exposure, indicative rates |
 | awx-best-practices | Fallback | Ad-hoc operations, troubleshooting, and domains not covered by a workflow skill above |
 

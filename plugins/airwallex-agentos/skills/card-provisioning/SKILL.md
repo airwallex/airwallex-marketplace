@@ -1,9 +1,9 @@
 ---
 name: card-provisioning
-description: Provision virtual or physical corporate cards in Airwallex Issuing — create cardholders, issue cards with spend limits, and manage card spending. Use when the user says "create a card for", "spin up a virtual card", "set up a card for Adobe", "provision a card", or needs to manage corporate card spending. Do NOT use for bank transfers, creating invoices, or checking FX rates.
+description: Provision virtual or physical corporate cards in Airwallex Issuing — create cardholders, issue cards with spend limits, manage card spending, and create agent-usable ("agent") cards. Use when the user says "create a card for", "spin up a virtual card", "set up a card for Adobe", "provision a card", "create an agent card", or needs to manage corporate card spending. Do NOT use for bank transfers, creating invoices, checking FX rates, or completing a card-funded purchase (that is agentic-card-purchase).
 metadata:
   author: Airwallex
-  version: 0.1.0
+  version: 0.2.0
 compatibility: Works with the Airwallex CLI (`airwallex` binary on PATH, authenticated via `airwallex auth login`) or the Airwallex MCP server (enabled and authenticated). Requires Issuing enabled on the Airwallex account.
 ---
 
@@ -20,6 +20,7 @@ Creates virtual or physical corporate cards in Airwallex Issuing — one workflo
 - User needs to provision cards for team members (batch)
 - User wants to update card limits or review card spend
 - User asks "what are we spending on software cards?" or wants spend aggregation by category
+- User asks to **create an agent card** (an agent-usable virtual card) — e.g. to set up one or more cards for an AI agent to use later (see [Agent cards](#agent-cards))
 
 ## When NOT to use
 
@@ -31,6 +32,21 @@ This skill only covers Issuing-domain operations (cards, cardholders, issuing-tr
 - Creating invoices → **contract-to-billing** skill
 - FX conversions, balances, treasury → **manage-cashflow** skill
 - Ad-hoc tasks outside card workflow → **awx-best-practices** skill (fallback)
+- Completing a card-funded purchase (buy/pay at a merchant with a card) → **agentic-card-purchase** skill. This skill creates cards (regular or agent); it does not drive a checkout.
+
+## Agent cards
+
+Besides the regular issue-card flow, this skill can create an **agent-usable ("agent") card** — a VIRTUAL card an AI agent can later be given a checkout credential for. Users may want to set up one or more agent cards up front, before any purchase; that standalone creation lives here. (Actually *buying* something with an agent card is the **agentic-card-purchase** skill.)
+
+**Check availability first — the tool is account-gated.** `create_agent_card` is exposed over the MCP connection only to **whitelisted accounts**, so a user whose account isn't enabled won't have it even though this skill is installed. When the user asks for an agent card, confirm `create_agent_card` is present in the session **before** gathering details or starting the create; if it isn't, tell them up front that agent-card creation needs the Airwallex Agentic Issuing access (enabled only for whitelisted accounts) and this connection doesn't expose it — tell them to **contact their Airwallex account manager to request access**. Do **not** fall back to issuing a regular corporate card (it would not be agent-usable), and do not fabricate or simulate the tool. The rest of this skill (regular cards) is unaffected.
+
+Use the dedicated **`create_agent_card`** tool (not the regular issue-card payload):
+
+- **Inputs:** `authorization_controls` for the spend ceilings, `cardholder_id`, `request_id` (idempotency key), and optional `nickname` / `program`. Set the ceilings in `authorization_controls.transaction_limits.limits` (a list of `{ interval, amount }`): a **positive `MONTHLY` limit is required**, plus a `PER_TRANSACTION` entry; amounts in major units. Currency is `authorization_controls.transaction_limits.currency`, which **defaults to USD** — set it explicitly for a non-USD card. The VIRTUAL/agent-usable shape is baked in. The tool has further optional fields (extra cardholders, metadata, funding/usage, alerts, merchant controls) — out of scope here unless the user asks.
+- **Cardholder first, same as always.** Resolve a `READY` cardholder via the usual match/create steps and pass its id. The same confirm-before-write, never-fabricate, and never-show-PAN/CVV rules apply.
+- **Ask for the ceilings.** There's no cart to size against here, so get the per-transaction and the (required) monthly limit — and currency if not USD — from the user rather than guessing.
+- **Not every currency is supported** — if the create is rejected for the currency, ask for a supported one rather than guessing an allow-list.
+- **Availability:** `create_agent_card` is MCP-only (not on the `airwallex` CLI) and account-gated (see the up-front check above). If it isn't in the session, tell the user rather than substituting a regular corporate card.
 
 ## Non-negotiables
 
@@ -205,6 +221,7 @@ Domain-specific:
 | Cardholder not READY | Stop — the cardholder must reach `READY` before issuance. May need KYC verification; check Airwallex Dashboard |
 | Physical card missing postal address | Ask for delivery address |
 | MCC / merchant restriction requested but not documented | Say support is unconfirmed in this workflow; create the card without guessed restriction fields or direct the user to the Airwallex Dashboard / policy controls |
+| Agent-card requested but `create_agent_card` not in the session | The account isn't whitelisted for Agentic Issuing. Tell the user up front that agent-card creation needs that access and this connection doesn't expose it — they should contact their Airwallex account manager to request access. Do NOT substitute a regular corporate card or fabricate the tool. |
 
 ---
 
