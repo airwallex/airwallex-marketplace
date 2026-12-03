@@ -60,14 +60,13 @@ Rejections to expect:
 
 ## Tokenizing for checkout — `create_agent_card_token`
 
-Mints a checkout-scoped, single-use credential for one purchase against an
+Mints a checkout-scoped, single-use payment token for one purchase against an
 agent-usable, active card. Non-obvious bits:
 
 - `merchant_url` and `merchant_country_code` are **required** (not optional).
 - Only works on an **agent-usable** card; tokenizing a regular provisioned card
   is rejected — create an agent card first.
-- Treat the response (`tokenizedPan` / `cvv` / `expiry`) as **transient**: it
-  goes straight into the browser-fill step and nowhere else — never echoed,
-  logged, or written to a file. Re-mint if a retry is needed. See the credential
-  non-negotiable in `SKILL.md` for why this can't be fully guaranteed by
-  instruction alone.
+- Treat the response as a **transient payment token**: it goes straight into
+  the browser-fill step and nowhere else — never echoed, logged, or written to
+  a file. Re-mint if a retry is needed. See the payment-token non-negotiable in
+  `SKILL.md` for the handling requirements.

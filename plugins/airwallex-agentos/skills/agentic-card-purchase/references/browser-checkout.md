@@ -102,7 +102,7 @@ snapshot.
 
 1. Fill the top-level address/shipping/contact fields first (name, email,
    address) using exactly what the user provided.
-2. Snapshot into the card iframe; fill card number, then expiry, then CVV.
+2. Snapshot into the card iframe; fill the card fields using the payment token.
 3. If a field silently rejects a programmatic value (common with tokenizers that
    listen for real input events), fall back to focusing the field and typing the
    value as keystrokes rather than setting it directly.
