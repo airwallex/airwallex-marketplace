@@ -38,6 +38,7 @@ Use these skills to guide your agent when building an Airwallex integration. Ins
 | [airwallex-billing-checkout](plugins/airwallex-dev/skills/airwallex-billing-checkout/SKILL.md) | Billing Hosted Checkout |
 | [airwallex-kyc](plugins/airwallex-dev/skills/airwallex-kyc/SKILL.md) | Connected account KYC onboarding |
 | [airwallex-ai-provider-card-mit](plugins/airwallex-dev/skills/airwallex-ai-provider-card-mit/SKILL.md) | AI-provider card-on-file integration plan |
+| [airwallex-agentic-commerce](plugins/airwallex-dev/skills/airwallex-agentic-commerce/SKILL.md) | Agentic Commerce merchant endpoints and Assistant SDK |
 
 Developer skills are excluded from plugin catalogs and the AgentOS bundle.
 
@@ -96,7 +97,7 @@ To select only developer integration skills:
 npx skills add airwallex/airwallex-marketplace/plugins/airwallex-dev
 ```
 
-Select your skills and agent in the installer; choose all six to install the full developer skill set. Add `-g` to install across your projects.
+Select your skills and agent in the installer; choose all seven to install the full developer skill set. Add `-g` to install across your projects.
 
 The installer copies instructions and references only; it does not configure MCP connections.
 

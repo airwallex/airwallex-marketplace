@@ -8,6 +8,6 @@ Install the developer skills with a single command:
 npx skills add airwallex/airwallex-marketplace/plugins/airwallex-dev
 ```
 
-Select all six skills and your agent in the installer. This installs skill files only, without a plugin or MCP connector configuration.
+Select all seven skills and your agent in the installer. This installs skill files only, without a plugin or MCP connector configuration.
 
 See the [skill catalog and setup guidance](../../README.md#developer-integration-skills) for available integrations and Developer MCP requirements. Test generated code with sandbox credentials.
