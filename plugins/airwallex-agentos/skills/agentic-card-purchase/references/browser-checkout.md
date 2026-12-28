@@ -114,7 +114,7 @@ already accepted the order or authorized payment — reopening, refilling, and
 submitting again can create a **duplicate purchase**, and a fresh single-use
 credential does **not** make the merchant's order idempotent. So if a submit
 stalls, do not blindly re-submit: first check the merchant's order/confirmation
-state **and** the issuing transaction (`list_issuing_transactions`, filtered by
+state **and** the issuing transaction (the issuing-transactions list, filtered by
 card + amount + merchant + recent time — see `SKILL.md` Phase 4). Only re-submit
 if both confirm nothing was accepted/authorized. If something did land, treat it
 as done (go to Phase 4), don't pay twice. A pre-submit stall (the form never

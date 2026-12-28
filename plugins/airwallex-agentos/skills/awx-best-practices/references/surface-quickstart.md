@@ -21,7 +21,7 @@ Airwallex works through two interchangeable surfaces — the Airwallex CLI or th
 
 - **Discover tool names from your MCP client's tool list.** Do not assume names from training data or prior sessions — the available set depends on the connected server and may change between releases.
 - **Honor the MCP server's environment instructions.** The server declares its environment (sandbox vs production) in its instructions on connect — read them and state the resolved environment back to the user before any write.
-- **Account is OAuth-bound to the MCP server entry.** To switch accounts or environments, reconfigure the MCP server entry — there is no in-tool account or environment switcher.
+- **Account context.** When an account-scoped tool's schema accepts an `account_id` parameter and marks it required, supply an authorized account ID (retrieve the authorized account's details to identify it) and use the same account throughout a workflow — never switch accounts silently. Otherwise the session is bound to the single account selected at authorization time: to switch accounts or environments, reconfigure the MCP server entry — there is no in-tool environment switcher.
 - **Write safety:** always show the user the full payload before invoking a write tool; never call a write tool silently.
 - **`request_id`** is required only where a tool's input schema marks it required — generate a fresh UUIDv4 in that case. NEVER hand-write a UUID. Reuse the same value only when retrying the same logical operation after a transient failure.
 - **Token expired / 401:** the MCP server refreshes tokens automatically. If a tool keeps failing with 401, the OAuth grant has been revoked — ask the user to re-authorize the MCP server.

@@ -5,67 +5,90 @@ required-ness. This file does **not** restate that — it covers how to use the
 tools for this flow and the **non-obvious behaviours and rejections** that aren't
 visible from the manifest. Check the live manifest for exact signatures.
 
-The skill drives three gated `agent_*` card tools plus a few generally-available
-reads (`retrieve_card_limits`, `list_cardholders`, `list_issuing_transactions`).
-The agent passes business intent and inspects what comes back; it never assembles
-merchant locks or hand-built controls beyond what's noted below.
+The skill drives one gated checkout tool — the card payment-token tool (see
+[Tokenizing for checkout](#tokenizing-for-checkout--the-card-payment-token-tool))
+— plus generally-available issuing capabilities: listing cards, creating
+cards, reading card limits, listing cardholders, and listing issuing
+transactions. As
+with every skill, discover exact tool names from the session's MCP tool list
+(match by manifest description) rather than assuming them — the available set
+and names may change between releases (see
+[surface-quickstart.md](../../awx-best-practices/references/surface-quickstart.md)).
 
-## Finding a reusable card — `list_agent_cards` + `retrieve_card_limits`
+## Contents
 
-- `list_agent_cards` enumerates agent-usable cards, but its view does **not**
-  include the remaining limit / headroom — that's a separate call. Never infer
-  headroom from the list.
-- Call `retrieve_card_limits` on a candidate for its real limits and current
-  spend, and compute headroom from that. It works on agent cards (an agent card
-  is just a regular card with spend controls).
-- A reuse candidate is an **active, agent-usable** card whose real headroom
-  comfortably covers the purchase. The card currency need **not** match the
-  purchase currency — cross-currency authorization is automatic; just make sure
-  the headroom absorbs the converted cost.
+- [Finding a reusable card](#finding-a-reusable-card)
+- [Resolving a cardholder](#resolving-a-cardholder)
+- [Creating a card](#creating-a-card)
+- [Tokenizing for checkout — the card payment-token tool](#tokenizing-for-checkout--the-card-payment-token-tool)
 
-## Resolving a cardholder — `list_cardholders`
+## Finding a reusable card
 
-Only needed when creating a card and no cardholder is available from existing
-cards. Use one whose status is `READY`. If none is `READY`, **stop** — creating
-a cardholder needs real personal/business details this skill must not fabricate
-(direct the user to card-provisioning).
+Only relevant when the user asked to reuse an existing card (or as a fallback
+after a failed create) — the default path creates a new card and never lists
+the account's cards up front (see `SKILL.md` Step 3).
 
-## Creating a card — `create_agent_card`
+- List active cards (filter `card_status: "ACTIVE"`). The listing does **not**
+  include currency or the remaining limit / headroom — those come from the
+  card-limits lookup. Never infer headroom from the list view.
+- **Verify the candidate's remaining headroom via the card-limits lookup
+  *before* offering it at the gate** — it must comfortably cover the purchase.
+  The card currency need **not** match the purchase currency — cross-currency
+  authorization is automatic; just make sure the headroom absorbs the
+  converted cost.
 
-Mints a VIRTUAL, agent-usable card. Non-obvious bits that aren't clear from the
-manifest:
+## Resolving a cardholder
 
-- Spend ceilings go in `authorization_controls.transaction_limits.limits` (a
-  list of `{ interval, amount }`). A **positive `MONTHLY` limit is required** —
-  a create without one is rejected, and other intervals can't substitute. Add a
-  `PER_TRANSACTION` entry for the per-purchase ceiling.
-- Currency is a single field on that block,
-  `authorization_controls.transaction_limits.currency`, which **defaults to
-  USD** — for a non-USD purchase set it explicitly, or the card is minted in USD.
-- Single-use: set `authorization_controls.allowed_transaction_count` to
-  `"SINGLE"` (defaults to `"MULTIPLE"`), and only when the user explicitly asks.
-- The tool exposes many other optional fields (extra cardholders, client
-  metadata, funding/usage, alerts, merchant-country/brand controls). They're out
-  of scope for a standard single-purchase card — don't pass them unless the user
-  asks.
+Only needed when creating a card. List cardholders and use one whose status
+is `READY`. If none is
+`READY`, **stop** — creating a cardholder needs real personal/business details
+this skill must not fabricate (direct the user to card-provisioning).
+
+## Creating a card
+
+Creates a standard VIRTUAL, non-personalized COMMERCIAL card. The manifest's
+input schema owns the required fields, types, and defaults — this section is
+workflow policy only:
+
+- **Size the card to the purchase:** a `MONTHLY` limit plus a
+  `PER_TRANSACTION` limit covering the cart, in the purchase currency.
+- **`MULTIPLE` use by default; `SINGLE` only when the user explicitly asks**
+  for a single-use card.
+- **`created_by` is the full legal name of the person requesting the card** —
+  ask the user, never fabricate.
+- **Omit `program.type`** so the account default is used; on a BIN /
+  funding-source mismatch the rejection names the expected type — retry with
+  it.
+- Merchant/category locks and timed active windows are durable card-policy
+  decisions, not purchase sizing: don't add them here, and never claim one
+  was applied unless the API response explicitly shows it.
 
 Rejections to expect:
 
 - **Unsupported currency** → ask the user for a supported currency; don't guess
   an allow-list.
+- **Program/BIN funding-source mismatch** → the rejection names the expected
+  card type; retry the create with that type under the original approval.
 - **Any other rejection** → surface it plainly and **stop. Do not silently
   switch to a different card** — the user approved *creating* a card, so reusing
   an existing one is a different decision that needs fresh approval (see the
   single-approval-gate rule in `SKILL.md`).
 
-## Tokenizing for checkout — `create_agent_card_token`
+The same payload constraints apply when creating a card standalone (no
+purchase) — see the card-provisioning skill's constraints and
+`references/card-templates.md` (those templates target the CLI surface; on
+MCP the manifest's input schema governs, with the same core
+`authorization_controls` / `program` structure).
+
+## Tokenizing for checkout — the card payment-token tool
 
 Mints a checkout-scoped, single-use payment token for one purchase against an
-agent-usable, active card. Non-obvious bits:
+active card. Find it in the session's tool list by its manifest description
+(minting a single-use tokenized card credential for checkout) rather than
+assuming a name — it has changed between releases. Non-obvious bits:
 
-- `merchant_url` and `merchant_country_code` are **required** (not optional).
-- Only works on an **agent-usable** card; tokenizing a regular provisioned card
-  is rejected — create an agent card first.
+- The token tool only works for accounts the connection is authorized for —
+  use the user-selected account, never an inferred one.
 - Treat the response as a **transient payment token**: it goes straight into
   the browser-fill step and nowhere else — never echoed, logged, or written to
   a file. Re-mint if a retry is needed. See the payment-token non-negotiable in

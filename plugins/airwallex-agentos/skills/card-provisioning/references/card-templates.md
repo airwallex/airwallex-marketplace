@@ -2,7 +2,7 @@
 
 Copy-this-then-fill payloads for the CLI surface. Replace every `<...>` with real values from the user's request and the row you are about to create. **Always** dry-run the exact payload first, show/confirm it, then execute the same payload with `--confirm`. For batches, do this row-by-row — a prior sample/template preview is not approval for later rows.
 
-**On the MCP surface, do not use these payloads.** Trust the tool manifest's input schema and pass parameters at the surface the tool expects (e.g., the card-create body is **flat** — `limit_amount`, `limit_currency`, `limit_interval`, `program_purpose` at the top level, not nested under `authorization_controls` or `program`).
+**On the MCP surface, do not use these payloads.** The tool manifest's input schema is authoritative there — though the core `authorization_controls` / `program` structure is shared with these templates, pass parameters at the surface the tool expects.
 
 ---
 
